@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Diagnostics;
 using System.Drawing;
-using System.Drawing.Printing;
 using System.IO;
 using System.Windows.Forms;
 
@@ -11,11 +10,114 @@ namespace TemdegleliinNote
     {
         private int tabCounter = 1;
         private bool isDarkMode = false;
+        private string currentLanguage = "mn"; // "mn" = Монгол, "en" = English
 
         public Form1()
         {
             InitializeComponent();
-            CreateNewTab("windows1", "Энд текстээ бичнэ");
+            InitializeLanguageMenu();
+            CreateNewTab("windows1", GetLocalizedText("default_text"));
+            ApplyLanguage("mn");
+        }
+
+        // Цэсэнд "Хэл (Language)" цэс нэмэх
+        private void InitializeLanguageMenu()
+        {
+            if (menuStrip1 == null) return;
+
+            ToolStripMenuItem langMenu = new ToolStripMenuItem("Хэл / Language");
+            ToolStripMenuItem mnItem = new ToolStripMenuItem("Монгол") { Checked = true, CheckOnClick = true };
+            ToolStripMenuItem enItem = new ToolStripMenuItem("English") { Checked = false, CheckOnClick = true };
+
+            mnItem.Click += (s, e) =>
+            {
+                mnItem.Checked = true;
+                enItem.Checked = false;
+                ApplyLanguage("mn");
+            };
+
+            enItem.Click += (s, e) =>
+            {
+                enItem.Checked = true;
+                mnItem.Checked = false;
+                ApplyLanguage("en");
+            };
+
+            langMenu.DropDownItems.Add(mnItem);
+            langMenu.DropDownItems.Add(enItem);
+            menuStrip1.Items.Add(langMenu);
+        }
+
+        // Орчуулгын толь
+        private string GetLocalizedText(string key)
+        {
+            if (currentLanguage == "en")
+            {
+                switch (key)
+                {
+                    case "app_title": return "Notepad";
+                    case "default_text": return "Type your text here";
+                    case "new_tab_prefix": return "Note";
+                    case "new_tab_status": return "New tab opened";
+                    case "opened_prefix": return "Opened";
+                    case "open_error_prefix": return "Error opening file: ";
+                    case "error_title": return "Error";
+                    case "saved_status": return "Saved successfully";
+                    case "saved_as_prefix": return "Saved";
+                    case "dark_on": return "Dark mode enabled";
+                    case "dark_off": return "Light mode enabled";
+                    case "line": return "Line";
+                    case "col": return "Col";
+                    case "total_lines": return "Total lines";
+                    case "stats_msg": return "Total characters: {0}\nTotal words: {1}";
+                    case "stats_title": return "Statistics";
+                    case "about_title": return "About - Program Info";
+                    case "about_header": return "📝 Notepad";
+                    case "about_info":
+                        return "Year:          2026  SE-3 (MSUE)\n\n" +
+                                              "Student:       B.Dulat\n\n" +
+                                              "Student ID:    M.SW24D065";
+                    default: return key;
+                }
+            }
+            else
+            {
+                switch (key)
+                {
+                    case "app_title": return "Тэмдэглэлийн дэвтэр";
+                    case "default_text": return "Энд текстээ бичнэ";
+                    case "new_tab_prefix": return "Тэмдэглэл";
+                    case "new_tab_status": return "Шинэ цонх нээгдлээ";
+                    case "opened_prefix": return "Нээсэн";
+                    case "open_error_prefix": return "Файл нээхэд алдаа гарлаа: ";
+                    case "error_title": return "Алдаа";
+                    case "saved_status": return "Амжилттай хадгалагдлаа";
+                    case "saved_as_prefix": return "Хадгалагдлаа";
+                    case "dark_on": return "Харанхуй горим идэвхжлээ";
+                    case "dark_off": return "Энгийн горим идэвхжлээ";
+                    case "line": return "Мөр";
+                    case "col": return "Багана";
+                    case "total_lines": return "Нийт мөр";
+                    case "stats_msg": return "Нийт тэмдэгт: {0}\nНийт үг: {1}";
+                    case "stats_title": return "Статистик";
+                    case "about_title": return "About - Програмын тухай";
+                    case "about_header": return "📝 Тэмдэглэлийн дэвтэр";
+                    case "about_info":
+                        return "Хийсэн он:    2026  ПХ-3 (МУБИС)\n\n" +
+                                              "Оюутан:        Б.Дулат\n\n" +
+                                              "Оюутны код:  M.SW24D065";
+                    default: return key;
+                }
+            }
+        }
+
+        // Хэл солих үед UI-ийн гол элементүүдийг шинэчлэх
+        private void ApplyLanguage(string lang)
+        {
+            currentLanguage = lang;
+            UpdateWindowTitle();
+            UpdateStatusBar(GetActiveEditor());
+            lblStatus.Text = lang == "en" ? "Ready" : "Бэлэн";
         }
 
         private void CreateNewTab(string title, string content = "", string filePath = null)
@@ -65,14 +167,15 @@ namespace TemdegleliinNote
 
         private void UpdateWindowTitle()
         {
+            string baseTitle = GetLocalizedText("app_title");
             if (tabControl1.SelectedTab != null)
             {
                 string cleanTitle = tabControl1.SelectedTab.Text.TrimEnd('*');
-                this.Text = $"Тэмдэглэлийн дэвтэр [ {cleanTitle} ]";
+                this.Text = $"{baseTitle} [ {cleanTitle} ]";
             }
             else
             {
-                this.Text = "Тэмдэглэлийн дэвтэр";
+                this.Text = baseTitle;
             }
         }
 
@@ -86,9 +189,9 @@ namespace TemdegleliinNote
             int col = index - firstCharIndex + 1;
             int totalLines = rtb.Lines.Length == 0 ? 1 : rtb.Lines.Length;
 
-            lblLine.Text = $" Мөр: {line} ";
-            lblCol.Text = $" Багана: {col} ";
-            lblTotalLines.Text = $" Нийт мөр: {totalLines} ";
+            lblLine.Text = $" {GetLocalizedText("line")}: {line} ";
+            lblCol.Text = $" {GetLocalizedText("col")}: {col} ";
+            lblTotalLines.Text = $" {GetLocalizedText("total_lines")}: {totalLines} ";
         }
 
         private void TabControl1_SelectedIndexChanged(object sender, EventArgs e)
@@ -100,8 +203,8 @@ namespace TemdegleliinNote
         private void NewTab_Click(object sender, EventArgs e)
         {
             tabCounter++;
-            CreateNewTab($"Тэмдэглэл {tabCounter}");
-            lblStatus.Text = "Шинэ цонх нээгдлээ";
+            CreateNewTab($"{GetLocalizedText("new_tab_prefix")} {tabCounter}");
+            lblStatus.Text = GetLocalizedText("new_tab_status");
         }
 
         private void OpenFile_Click(object sender, EventArgs e)
@@ -114,11 +217,15 @@ namespace TemdegleliinNote
                     string content = File.ReadAllText(filePath);
                     string fileName = Path.GetFileName(filePath);
                     CreateNewTab(fileName, content, filePath);
-                    lblStatus.Text = $"Нээсэн: {fileName}";
+                    lblStatus.Text = $"{GetLocalizedText("opened_prefix")}: {fileName}";
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show("Файл нээхэд алдаа гарлаа: " + ex.Message, "Алдаа", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    MessageBox.Show(
+                        GetLocalizedText("open_error_prefix") + ex.Message,
+                        GetLocalizedText("error_title"),
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Error);
                 }
             }
         }
@@ -139,7 +246,7 @@ namespace TemdegleliinNote
                 File.WriteAllText(filePath, rtb.Text);
                 currentTab.Text = Path.GetFileName(filePath);
                 UpdateWindowTitle();
-                lblStatus.Text = "Амжилттай хадгалагдлаа";
+                lblStatus.Text = GetLocalizedText("saved_status");
             }
         }
 
@@ -157,7 +264,7 @@ namespace TemdegleliinNote
                 currentTab.Tag = filePath;
                 currentTab.Text = Path.GetFileName(filePath);
                 UpdateWindowTitle();
-                lblStatus.Text = "Хадгалагдлаа: " + Path.GetFileName(filePath);
+                lblStatus.Text = $"{GetLocalizedText("saved_as_prefix")}: " + Path.GetFileName(filePath);
             }
         }
 
@@ -223,7 +330,7 @@ namespace TemdegleliinNote
                     rtb.ForeColor = isDarkMode ? Color.WhiteSmoke : Color.Black;
                 }
             }
-            lblStatus.Text = isDarkMode ? "Харанхуй горим идэвхжлээ" : "Энгийн горим идэвхжлээ";
+            lblStatus.Text = isDarkMode ? GetLocalizedText("dark_on") : GetLocalizedText("dark_off");
         }
 
         private void GoogleSearch_Click(object sender, EventArgs e)
@@ -251,7 +358,10 @@ namespace TemdegleliinNote
 
         private void About_Click(object sender, EventArgs e)
         {
-            using (AboutForm about = new AboutForm())
+            using (AboutForm about = new AboutForm(
+                GetLocalizedText("about_title"),
+                GetLocalizedText("about_header"),
+                GetLocalizedText("about_info")))
             {
                 about.ShowDialog(this);
             }
@@ -273,17 +383,20 @@ namespace TemdegleliinNote
 
             string text = rtb.Text;
             int charCount = text.Length;
-            int wordCount = string.IsNullOrWhiteSpace(text) ? 0 : text.Split(new char[] { ' ', '\n', '\r', '\t' }, StringSplitOptions.RemoveEmptyEntries).Length;
+            int wordCount = string.IsNullOrWhiteSpace(text)
+                ? 0
+                : text.Split(new char[] { ' ', '\n', '\r', '\t' }, StringSplitOptions.RemoveEmptyEntries).Length;
 
-            MessageBox.Show($"Нийт тэмдэгт: {charCount}\nНийт үг: {wordCount}", "Статистик", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            string msg = string.Format(GetLocalizedText("stats_msg"), charCount, wordCount);
+            MessageBox.Show(msg, GetLocalizedText("stats_title"), MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
     }
 
     public class AboutForm : Form
     {
-        public AboutForm()
+        public AboutForm(string titleText, string headerText, string infoText)
         {
-            this.Text = "About - Програмын тухай";
+            this.Text = titleText;
             this.Size = new Size(440, 320);
             this.FormBorderStyle = FormBorderStyle.FixedDialog;
             this.MaximizeBox = false;
@@ -300,7 +413,7 @@ namespace TemdegleliinNote
 
             Label lblTitle = new Label
             {
-                Text = "📝 Тэмдэглэлийн дэвтэр",
+                Text = headerText,
                 Font = new Font("Segoe UI", 16F, FontStyle.Bold),
                 ForeColor = Color.White,
                 AutoSize = true,
@@ -321,9 +434,7 @@ namespace TemdegleliinNote
 
             Label lblInfo = new Label
             {
-                Text = "Хийсэн он:    2026  ПХ-3 (МУБИС)\n\n" +
-                       "Оюутан:        Б.Дулат\n\n" +
-                       "Оюутны код:  M.SW24D065",
+                Text = infoText,
                 Font = new Font("Segoe UI", 11F),
                 ForeColor = Color.FromArgb(45, 52, 54),
                 AutoSize = true,
